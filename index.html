@@ -796,7 +796,7 @@ function renderTabs(){
 }
 const empty=(emo,h,p,btn)=>`<div class="empty"><span class="big">${emo}</span><h3>${h}</h3><p>${p}</p>${btn?`<button class="btn primary" data-act="add">${ic.plus}${btn}</button>`:''}</div>`;
 const repLbl=()=>UI.rep?'🔁 Todo mês':'1× Só '+MS[+MK.slice(5)-1];
-const qaHtml=(kind,cid)=>`<form class="qa" data-qa="${kind}" ${cid?`data-card="${cid}"`:''} autocomplete="off"><input class="qn" name="n" placeholder="${kind==='list'?'Nova conta…':'Nova compra…'}" enterkeyhint="next" maxlength="60"><input class="qv" name="v" inputmode="decimal" placeholder="0,00" enterkeyhint="done"><button class="qgo" type="submit" aria-label="Adicionar">${ic.plus}</button>${kind==='list'?`<div class="qopt"><button type="button" class="qrep ${UI.rep?'on':''}" data-qarep title="Toque para trocar">${repLbl()}</button><button type="button" class="qmore" data-qamore>Mais opções…</button></div>`:''}</form>`;
+const qaHtml=(kind,cid)=>`<form class="qa" data-qa="${kind}" ${cid?`data-card="${cid}"`:''} autocomplete="off"><input class="qn" name="n" placeholder="${kind==='list'?'Nova conta…':'Nova compra…'}" enterkeyhint="next" maxlength="60"><input class="qv" name="v" inputmode="numeric" placeholder="0,00" enterkeyhint="done"><button class="qgo" type="submit" aria-label="Adicionar">${ic.plus}</button>${kind==='list'?`<div class="qopt"><button type="button" class="qrep ${UI.rep?'on':''}" data-qarep title="Toque para trocar">${repLbl()}</button><button type="button" class="qmore" data-qamore>Mais opções…</button></div>`:''}</form>`;
 function filtersHtml(arr,pf){
   const s=arr.filter(i=>i.star).length,p=arr.filter(i=>!pf(i)).length;
   const o=[['all',`Todas ${arr.length}`],['star',`⭐ Destaques ${s}`],['pend',`Pendentes ${p}`]];
@@ -1242,6 +1242,19 @@ $('#panel').addEventListener('submit',e=>{
   }
 });
 
+
+/* ================= valores estilo app de banco (digita pelos centavos) ================= */
+const isMoneyEl=el=>el&&el.matches&&el.matches('.money-in,.qv');
+document.addEventListener('input',e=>{
+  const el=e.target;if(!isMoneyEl(el))return;
+  let dg=el.value.replace(/\D/g,'').replace(/^0+/,'').slice(0,12);
+  const del=(e.inputType||'').startsWith('delete');
+  if(!dg){el.value=(del||!/\d/.test(el.value))?'':'0,00'}
+  else el.value=(+dg/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  try{el.setSelectionRange(el.value.length,el.value.length)}catch(_){}
+},true);
+document.addEventListener('focusin',e=>{const el=e.target;if(isMoneyEl(el)&&el.value)setTimeout(()=>{try{el.select()}catch(_){}},0)});
+
 /* ================= folha (modal) ================= */
 const root=$('#sheetRoot');
 function openSheet(title,body,onMount){
@@ -1260,7 +1273,7 @@ function dragToClose(sh){
   sh.addEventListener('touchend',()=>{if(y0===null)return;y0=null;sh.style.transition='';sh.style.transform='';if(dy>110)closeSheet()});
 }
 const fld=(l,h)=>`<div class="fld"><label>${l}</label>${h}</div>`;
-const moneyIn=(n,v,auto)=>`<div class="money"><span>R$</span><input name="${n}" class="money-in" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${v||v===0?num2(v):''}" ${auto?'data-autofocus':''}></div>`;
+const moneyIn=(n,v,auto)=>`<div class="money"><span>R$</span><input name="${n}" class="money-in" inputmode="numeric" autocomplete="off" placeholder="0,00" value="${v||v===0?num2(v):''}" ${auto?'data-autofocus':''}></div>`;
 const dayIn=(n,v)=>`<input name="${n}" type="number" inputmode="numeric" min="1" max="31" placeholder="—" value="${v||''}">`;
 const seg=(name,opts,val,setting)=>`<div class="seg" ${setting?`data-setting="${setting}"`:''}><span class="ind"></span><input type="hidden" name="${name}" value="${val}">${opts.map(([v,l])=>`<button type="button" data-v="${v}" class="${String(v)===String(val)?'on':''}">${l}</button>`).join('')}</div>`;
 const swatches=(name,list,val,setting)=>`<div class="sw-row" ${setting?`data-setting="${setting}"`:''}><input type="hidden" name="${name}" value="${val}">${list.map(c=>`<button type="button" class="swatch ${c===val?'on':''}" data-color="${c}" style="--c:${c}" aria-label="${c}"></button>`).join('')}<label class="swatch custom ${list.includes(val)?'':'on'}" title="Outra cor"><input type="color" value="${val}"></label></div>`;
@@ -1381,7 +1394,7 @@ function listSheet(t,item,pre){
       if(freq==='periodo'){a=a0;b=a+Math.max(1,Math.min(60,parseInt(E('n').value)||1))-1}
       else if(isNew){a=a0;b=a+11}else{a=Math.max(a0,mi(MK)-3);b=a+11}return[a,b]};
     const drawTab=()=>{const[a,b]=range(),ph=E('value').value||'0,00';let h='';
-      for(let m=a;m<=b;m++){const k=im(m);h+=`<div class="mrow ${k===MK?'cur':''}"><span>${mShort(k)}</span><div class="money"><span>R$</span><input class="money-in" data-mk="${k}" inputmode="decimal" autocomplete="off" placeholder="${esc(ph)}" value="${esc(tv[k]||'')}"></div></div>`}
+      for(let m=a;m<=b;m++){const k=im(m);h+=`<div class="mrow ${k===MK?'cur':''}"><span>${mShort(k)}</span><div class="money"><span>R$</span><input class="money-in" data-mk="${k}" inputmode="numeric" autocomplete="off" placeholder="${esc(ph)}" value="${esc(tv[k]||'')}"></div></div>`}
       $('#mtab',r).innerHTML=h};
     const sync=()=>{
       const uni=freq==='unica',vary=!uni&&mode==='varia';
